@@ -88,7 +88,7 @@ class small_vector {
   /// @throws std::length_error if the range is longer than `max_size()`.
   template <std::input_iterator InputIt>
   small_vector(InputIt first, InputIt last, const Allocator& alloc = Allocator()) : small_vector(alloc) {
-    append_range(std::move(first), std::move(last));
+    append_range(first, last);
   }
 
   /// @brief Creates a vector with the elements of a list.
@@ -101,7 +101,7 @@ class small_vector {
   /// @param other Vector to copy.
   small_vector(const small_vector& other) : small_vector(traits::select_on_container_copy_construction(other.alloc_)) {
     reserve(other.size_);
-    append_range(other.begin(), other.end());
+    assign(other.begin(), other.end());
   }
 
   /// @brief Moves the elements of `other`, which becomes empty and inline.
@@ -190,7 +190,7 @@ class small_vector {
   template <std::input_iterator InputIt>
   void assign(InputIt first, InputIt last) {
     clear();
-    append_range(std::move(first), std::move(last));
+    append_range(first, last);
   }
 
   /// @brief Replaces the elements with those of a list.
@@ -386,7 +386,7 @@ class small_vector {
   iterator insert(const_iterator pos, InputIt first, InputIt last) {
     const size_type offset = offset_of(pos);
     const size_type old_size = size_;
-    append_range(std::move(first), std::move(last));
+    append_range(first, last);
     return rotate_tail(offset, old_size);
   }
 
@@ -699,9 +699,9 @@ class small_vector {
     append_copies(count, value);
   }
 
-  // Appends a range, or nothing when an element throws.
+  // Appends a range, or nothing when an element throws. The iterators stay with the caller, which avoids a copy.
   template <typename InputIt>
-  void append_range(InputIt first, InputIt last) {
+  void append_range(InputIt& first, InputIt& last) {
     if constexpr (std::forward_iterator<InputIt>) {
       make_room(static_cast<size_type>(std::ranges::distance(first, last)));
     }
