@@ -27,7 +27,8 @@ target_compile_features(flat_containers PUBLIC cxx_std_20)
 target_compile_options(flat_containers PRIVATE ${FABRICA_WARNINGS})
 target_link_libraries(flat_containers PUBLIC ${FABRICA_LIBRARY_TARGETS})
 if(FABRICA_COVERAGE)
-  target_compile_options(flat_containers PRIVATE -fprofile-instr-generate -fcoverage-mapping)
+  # PUBLIC, because the library is made of templates: their code is generated in the tests that use them.
+  target_compile_options(flat_containers PUBLIC -fprofile-instr-generate -fcoverage-mapping)
 endif()
 
 # Tests: every tests/**/*.cpp except fixtures, in one Catch2 executable. FABRICA_CI=1 at configure time also runs the
