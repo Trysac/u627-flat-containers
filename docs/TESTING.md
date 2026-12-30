@@ -1,36 +1,19 @@
 # Testing
 
-## Running
+All tests use Catch2 v3. Run them locally with:
 
-```sh
-cmake -P scripts/check.cmake -- tests   # Catch2 tests under llvm-cov
-cmake -P scripts/check.cmake            # every gate, as CI and the factory run it
+```bash
+cmake --preset dev
+cmake --build --preset dev
+ctest --preset dev
 ```
 
-## Policy
+The test files are:
 
-- Line coverage of the library (`include/` and `src/`, measured by llvm-cov) must stay
-  at or above 80 %; the gate fails below it.
-- Tests exercise the public API. They assert every observable effect: returned values, thrown
-  exceptions (`CHECK_THROWS_MATCHES`) and their messages.
-- Property tests draw inputs with Catch2 generators (`GENERATE(take(200, random(...)))`) and
-  state invariants such as idempotence or round trips; the test run fixes the random seed.
-- Each bug fix starts with a failing test that reproduces it.
-- Tests are deterministic: no network, no wall clock, no dependence on test order.
+- `tests/small_vector_test.cpp`: inline storage and allocation behavior with a counting allocator, growth beyond `N`, inline and heap move semantics, moved-from state, `push_back` of an element already in the vector during growth, the strong guarantee when `ThrowOnNthCopy` throws during growth, random access iterator checks, standard operations (`insert`, `erase`, `resize`, `clear`), insertion and assignment from an element of the same vector, single-pass input iterators, move-only elements, swapping inline and heap storage, allocator identity with `pinned_allocator`, and `reserve()`/`at()` exceptions.
+- `tests/flat_map_test.cpp`: `insert`, `find`, and `erase`; `sorted_unique` validation, including size mismatch and non-increasing keys with the exact `std::invalid_argument` messages; transparent lookup with `std::less<>` and `std::string_view`; `operator[]`, `insert_or_assign`, `try_emplace`, `lower_bound`, and `value_comp()`; random access iterators and read-only keys; comparison counting for linearithmic bulk insertion (`bulk_insert_is_linearithmic`); range insertion preserving existing values for duplicate keys; transparent `erase` and `contains`; allocation counts with a counting allocator; exception safety when a value cannot be built; and the README example.
+- `tests/flat_set_test.cpp`: `insert`, `find`, and `erase`; transparent lookup with `std::string_view`; random access iterators; read-only elements and iterator/const_iterator equivalence; range insertion merging and dropping duplicates; transparent `erase` and `contains`; and allocation counts with a counting allocator.
+- `tests/model_check_test.cpp`: with seed `20260101`, 100,000 random operations comparing `small_vector` with `std::vector`, `flat_map` with `std::map`, and `flat_set` with `std::set`.
+- `tests/test_helpers.hpp` and `tests/test_helpers.cpp`: `counting_allocator`, `pinned_allocator` with an ownership map that records the allocator that allocated each block, and `ThrowOnNthCopy`.
 
-## Tiers
-
-- Local tier (every gate run, coverage measured here): unit and property tests, plus conformance
-  on small fixtures kept in the repository.
-- CI tier: conformance that needs an external tool or a download. Tag the test case with
-  `[conformance]` (`TEST_CASE("name", "[conformance]")`); the local run filters the tag out
-  (`~[conformance]`) unless `FABRICA_CI=1`, while the lint gate always compiles it. The CI
-  `conformance` job sets `FABRICA_CI=1` and runs the full suite. Tools are installed by the
-  optional `ci/conformance-setup.sh` (bash, CI only; verify every download against a pinned
-  SHA-256), and tests `SKIP()` cleanly when their tool is missing.
-
-## Layout
-
-Tests live in `tests/`, one `*_test.cpp` file per area, all linked into one Catch2 executable.
-Fixtures and golden files go in `tests/fixtures/` (never compiled); tests open them relative to
-the repository root, the working directory of the test run.
+A hidden benchmark in `tests/flat_map_test.cpp`, tagged `[.benchmark]`, prints lookup times for `flat_map` and `std::map`. It asserts nothing about the elapsed time and is excluded from the normal test run.

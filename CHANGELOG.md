@@ -9,4 +9,5 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Added `small_vector`, `flat_map`, and `flat_set` containers with transparent lookup, a checked constructor for sorted data and custom allocators.
 - Initial project structure from the factory utility template.
